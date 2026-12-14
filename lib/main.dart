@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const MyApp());
 
@@ -112,31 +111,7 @@ class _HomeTabsState extends State<HomeTabs> {
   int calcYears = 10;
   String avatar = 'Seed';
 
-  @override
-  void initState() {
-    super.initState();
-    loadSave();
-  }
-
-  Future<void> loadSave() async {
-    final p = await SharedPreferences.getInstance();
-    setState(() {
-      coins = p.getInt('coins') ?? 100;
-      xp = p.getInt('xp') ?? 0;
-      fakeMoney = p.getInt('money') ?? 10000;
-      myStocks = p.getStringList('stocks') ?? [];
-      badges = p.getStringList('badges') ?? [];
-    });
-  }
-
-  Future<void> saveAll() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setInt('coins', coins);
-    await p.setInt('xp', xp);
-    await p.setInt('money', fakeMoney);
-    await p.setStringList('stocks', myStocks);
-    await p.setStringList('badges', badges);
-  }
+  void saveAll() {}
 
   void addXp(int v) {
     setState(() {
