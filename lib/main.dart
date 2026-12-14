@@ -46,6 +46,54 @@ class AgePicker extends StatelessWidget {
   }
 }
 
+// JARVIS CHART PAINTER - Draws charts with code, no images needed
+class LineChartPainter extends CustomPainter {
+  final List<double> points;
+  final Color color;
+  LineChartPainter(this.points, this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color..strokeWidth = 3..style = PaintingStyle.stroke..strokeCap = StrokeCap.round;
+    final dotPaint = Paint()..color = color..style = PaintingStyle.fill;
+    double maxV = points.reduce((a, b) => a > b ? a : b);
+    double minV = points.reduce((a, b) => a < b ? a : b);
+    if (maxV == minV) maxV += 1;
+    for (int i = 0; i < points.length - 1; i++) {
+      double x1 = size.width * i / (points.length - 1);
+      double y1 = size.height - (points[i] - minV) / (maxV - minV) * (size.height - 20) - 10;
+      double x2 = size.width * (i + 1) / (points.length - 1);
+      double y2 = size.height - (points[i + 1] - minV) / (maxV - minV) * (size.height - 20) - 10;
+      canvas.drawLine(Offset(x1, y1), Offset(x2, y2), paint);
+      canvas.drawCircle(Offset(x1, y1), 4, dotPaint);
+    }
+    double lastX = size.width;
+    double lastY = size.height - (points.last - minV) / (maxV - minV) * (size.height - 20) - 10;
+    canvas.drawCircle(Offset(lastX - 2, lastY), 5, dotPaint);
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => true;
+}
+
+class PieChartPainter extends CustomPainter {
+  final List<double> values;
+  final List<Color> colors;
+  PieChartPainter(this.values, this.colors);
+  @override
+  void paint(Canvas canvas, Size size) {
+    double total = values.reduce((a, b) => a + b);
+    double start = -90 * 3.14159 / 180;
+    Rect rect = Rect.fromCircle(center: Offset(size.width / 2, size.height / 2), radius: size.width / 2 - 5);
+    for (int i = 0; i < values.length; i++) {
+      double sweep = values[i] / total * 360 * 3.14159 / 180;
+      canvas.drawArc(rect, start, sweep, true, Paint()..color = colors[i]..style = PaintingStyle.fill);
+      start += sweep;
+    }
+    canvas.drawCircle(Offset(size.width / 2, size.height / 2), size.width / 4, Paint()..color = Colors.white);
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => true;
+}
+
 class HomeTabs extends StatefulWidget {
   final String age;
   const HomeTabs({super.key, required this.age});
@@ -59,6 +107,9 @@ class _HomeTabsState extends State<HomeTabs> {
   int fakeMoney = 10000;
   int xp = 0;
   List<String> myStocks = [];
+  // Chart data - Jarvis: Fake data to teach
+  List<double> compoundData = [100, 110, 121, 133, 146, 161, 177, 194, 214, 235, 259];
+  List<double> stockData = [120, 125, 118, 132, 128, 145, 140, 155, 150, 168, 175];
 
   String get ageLabel => widget.age == 'baby' ? 'BABY 0-4' : widget.age == 'kids' ? 'KIDS 5-9' : widget.age == 'teen' ? 'TEEN 10-17' : 'ADULT 18-40';
 
@@ -66,28 +117,23 @@ class _HomeTabsState extends State<HomeTabs> {
     if (widget.age == 'baby') return [
       {'t': 'What is a Coin?', 'd': 'Coin is shiny. We put coin in piggy bank. Clink! Saving is fun.'},
       {'t': 'Piggy Bank', 'd': 'When piggy is full, we can buy a toy. We wait. Waiting = saving.'},
-      {'t': 'Sharing', 'd': 'We share coins with friend. Sharing makes us happy.'},
     ];
     if (widget.age == 'kids') return [
       {'t': 'Save, Share, Spend', 'd': 'You get R10. Save R5, Share R2, Spend R3. That is smart money.'},
       {'t': 'What is a Bank?', 'd': 'Bank keeps your money safe. Bank gives you a little extra = interest.'},
       {'t': 'Needs vs Wants', 'd': 'Need = food, shoes. Want = toys, sweets. Buy needs first.'},
-      {'t': 'Saving Jar', 'd': 'Put R1 every day. In 30 days = R30. Small + small = big.'},
     ];
     if (widget.age == 'teen') return [
       {'t': 'What is a Stock?', 'd': 'Stock = tiny piece of a company like Shoprite. If company grows, your piece grows.'},
       {'t': 'Compound Interest - Magic', 'd': 'R100 grows 10% = R110. Next year 10% of R110 = R121. Money makes money.'},
       {'t': 'Risk', 'd': 'Stocks go up AND down. Never put all money in 1 stock. Spread = Diversify.'},
       {'t': 'ETF', 'd': 'ETF = basket of many stocks in 1. Safer than 1 stock.'},
-      {'t': 'Start Early', 'd': 'If you start at 15 with R100/month, you beat someone who starts at 30 with R500/month. Time is superpower.'},
     ];
     return [
       {'t': 'Investing 101', 'd': 'Investing = buying something that grows over time. Stocks, ETFs, property.'},
       {'t': 'ETF vs Stock', 'd': 'Single stock = high risk. ETF = many companies, lower risk. Beginners start with ETF.'},
       {'t': 'Emergency Fund First', 'd': 'Before investing, save 3 months expenses. Then invest money you dont need for 5 years.'},
       {'t': 'Compound Interest', 'd': 'R500/month at 10% for 20 years = ~R379k. You only put R120k. Compound did rest.'},
-      {'t': 'Risk Rules', 'd': '1. Never invest borrowed money. 2. Never invest rent money. 3. Diversify. 4. Think long term.'},
-      {'t': 'South Africa Basics', 'd': 'In SA: TFSA = Tax Free Savings Account. You can invest R36k/year tax free. Learn about it.'},
     ];
   }
 
@@ -97,12 +143,7 @@ class _HomeTabsState extends State<HomeTabs> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(12)), child: Text('💰 KIDVEST - $ageLabel - JARVIS COACH - XP: $xp', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
         const SizedBox(height: 12),
-        ...lessons.map((l) => Card(child: ListTile(
-          leading: const Icon(Icons.book, color: Colors.green),
-          title: Text(l['t']!),
-          subtitle: Text(l['d']!),
-          trailing: ElevatedButton(onPressed: () => setState(() { xp += 10; }), child: const Text('DONE +10 XP')),
-        ))).toList(),
+        ...lessons.map((l) => Card(child: ListTile(leading: const Icon(Icons.book, color: Colors.green), title: Text(l['t']!), subtitle: Text(l['d']!), trailing: ElevatedButton(onPressed: () => setState(() { xp += 10; }), child: const Text('DONE +10 XP'))))).toList(),
         const Card(child: ListTile(title: Text('Jarvis Tip'), subtitle: Text('Best investor is patient investor. Rich is slow, not fast.'))),
       ]),
     );
@@ -113,14 +154,9 @@ class _HomeTabsState extends State<HomeTabs> {
       padding: const EdgeInsets.all(14),
       child: Column(children: [
         Text('🪙 YOUR COINS: $coins', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-        const Text('Play to learn. No real money.'),
         const SizedBox(height: 12),
         Card(child: ListTile(title: const Text('QUIZ: You get R10. What is smart?'), subtitle: const Text('A) Spend all B) Save R5 Share R2 Spend R3 C) Lose it'), trailing: ElevatedButton(onPressed: () => setState(() { coins += 20; xp += 10; }), child: const Text('B +20')))),
-        Card(child: ListTile(title: const Text('QUIZ: What is a stock?'), subtitle: const Text('A) A sock B) Tiny piece of a company C) A rock'), trailing: ElevatedButton(onPressed: () => setState(() { coins += 20; }), child: const Text('B +20')))),
-        Card(child: ListTile(title: const Text('QUIZ: If you save R1 every day for 30 days?'), subtitle: const Text('A) R10 B) R30 C) R100'), trailing: ElevatedButton(onPressed: () => setState(() { coins += 20; }), child: const Text('B +20')))),
-        Card(child: ListTile(title: const Text('Piggy Bank Game'), subtitle: Text('Tap to put coin in piggy. Coins: $coins'), trailing: ElevatedButton(onPressed: () => setState(() { coins += 5; }), child: const Text('PUT COIN 🪙')))),
-        const SizedBox(height: 10),
-        Text('Jarvis says: You earned $coins coins! Saving is a superpower.'),
+        Card(child: ListTile(title: const Text('Piggy Bank Game'), subtitle: Text('Coins: $coins'), trailing: ElevatedButton(onPressed: () => setState(() { coins += 5; }), child: const Text('PUT COIN 🪙')))),
       ]),
     );
   }
@@ -131,7 +167,6 @@ class _HomeTabsState extends State<HomeTabs> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.blue, borderRadius: BorderRadius.circular(12)), child: Text('📈 KIDVEST SIMULATOR - Balance: R$fakeMoney (FAKE)', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
         const SizedBox(height: 10),
-        const Text('Buy fake stocks. Learn. No real money lost.'),
         Card(child: ListTile(title: const Text('Shoprite Fake Stock - R120'), subtitle: const Text('Supermarket. People always need food.'), trailing: ElevatedButton(onPressed: () => setState(() { if (fakeMoney >= 120) { fakeMoney -= 120; myStocks.add('Shoprite'); } }), child: const Text('BUY')))),
         Card(child: ListTile(title: const Text('Naspers Fake Stock - R350'), subtitle: const Text('Tech company. Goes up and down fast.'), trailing: ElevatedButton(onPressed: () => setState(() { if (fakeMoney >= 350) { fakeMoney -= 350; myStocks.add('Naspers'); } }), child: const Text('BUY')))),
         Card(child: ListTile(title: const Text('ETF Basket Fake - R100'), subtitle: const Text('Many companies in 1. Safer for beginners.'), trailing: ElevatedButton(onPressed: () => setState(() { if (fakeMoney >= 100) { fakeMoney -= 100; myStocks.add('ETF Basket'); } }), child: const Text('BUY')))),
@@ -139,7 +174,36 @@ class _HomeTabsState extends State<HomeTabs> {
         const SizedBox(height: 10),
         Text('Your Portfolio: ${myStocks.isEmpty ? 'Empty - Buy your first fake stock!' : myStocks.join(', ')}'),
         ElevatedButton(onPressed: () => setState(() { fakeMoney = 10000; myStocks = []; }), child: const Text('RESET SIMULATOR')),
-        const Text('Jarvis Coach: Never put all in 1 stock. Try 1 Shoprite + 1 ETF + 1 Gold. That is diversification.'),
+      ]),
+    );
+  }
+
+  Widget chartsTab() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('📊 KIDVEST CHARTS', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        const Text('Charts drawn by Jarvis. No internet needed.'),
+        const SizedBox(height: 14),
+        const Text('1. COMPOUND INTEREST CHART', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text('R100 at 10% per year. Year 1 = R110, Year 10 = R259. Money makes money!'),
+        Container(height: 160, width: double.infinity, padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.green.withOpacity(0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green)), child: CustomPaint(painter: LineChartPainter(compoundData, Colors.green))),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: const [Text('Year 1'), Text('Year 5'), Text('Year 10')]),
+        const SizedBox(height: 16),
+        const Text('2. STOCK PRICE CHART - Shoprite Fake', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text('Stocks go UP and DOWN. That is normal. Don\'t panic when it dips.'),
+        Container(height: 160, width: double.infinity, padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.blue.withOpacity(0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.blue)), child: CustomPaint(painter: LineChartPainter(stockData, Colors.blue))),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: const [Text('Jan'), Text('Jun'), Text('Dec')]),
+        const SizedBox(height: 16),
+        const Text('3. YOUR PORTFOLIO PIE CHART', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text('Good portfolio = not all in 1 place.'),
+        Center(child: SizedBox(height: 180, width: 180, child: CustomPaint(painter: PieChartPainter([40, 30, 20, 10], [Colors.green, Colors.blue, Colors.orange, Colors.purple])))),
+        const SizedBox(height: 8),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: const [Icon(Icons.circle, color: Colors.green, size: 12), Text(' ETF 40%  '), Icon(Icons.circle, color: Colors.blue, size: 12), Text(' Shoprite 30%')]),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: const [Icon(Icons.circle, color: Colors.orange, size: 12), Text(' Gold 20%  '), Icon(Icons.circle, color: Colors.purple, size: 12), Text(' Cash 10%')]),
+        const SizedBox(height: 16),
+        const Card(child: ListTile(title: Text('Jarvis Explains Charts'), subtitle: Text('If line goes UP, your money grows. If it dips, WAIT. Don\'t sell in panic. Long term wins.'))),
+        ElevatedButton(onPressed: () => setState(() { xp += 10; stockData.add(150 + (xp % 50)); }), child: const Text('UPDATE CHART +10 XP')),
       ]),
     );
   }
@@ -154,7 +218,6 @@ class _HomeTabsState extends State<HomeTabs> {
         const Card(child: ListTile(title: Text('Jarvis Rule 2'), subtitle: Text('Time beats money. Start early, even with R10.'))),
         const Card(child: ListTile(title: Text('Jarvis Rule 3'), subtitle: Text('If you dont understand it, dont invest in it.'))),
         const Card(child: ListTile(title: Text('Jarvis Rule 4'), subtitle: Text('Scam check: If someone says "double your money in 1 week", RUN. Its a scam.'))),
-        ElevatedButton(onPressed: () => setState(() => xp += 10), child: const Text('ASK JARVIS A QUESTION +10 XP')),
         Text('Jarvis XP: $xp - Level: ${xp < 50 ? 'Seed' : xp < 150 ? 'Sprout' : 'Money Tree'} 🌱🌳'),
       ]),
     );
@@ -164,14 +227,15 @@ class _HomeTabsState extends State<HomeTabs> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('💰 KIDVEST - $ageLabel'), backgroundColor: Colors.green),
-      body: index == 0 ? learnTab() : index == 1 ? playTab() : index == 2 ? simulatorTab() : coachTab(),
+      body: index == 0 ? learnTab() : index == 1 ? playTab() : index == 2 ? simulatorTab() : index == 3 ? chartsTab() : coachTab(),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: index, onTap: (v) => setState(() => index = v), type: BottomNavigationBarType.fixed, selectedItemColor: Colors.green,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.school), label: 'Learn'),
           BottomNavigationBarItem(icon: Icon(Icons.games), label: 'Play'),
           BottomNavigationBarItem(icon: Icon(Icons.show_chart), label: 'Simulator'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Jarvis Coach'),
+          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: 'Charts'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Coach'),
         ],
       ),
     );
