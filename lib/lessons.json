@@ -1,0 +1,6 @@
+{
+  "version": "1.0",
+  "app": "KIDVEST by Jarvis",
+  "ages": ["baby 0-4", "kids 5-9", "teen 10-17", "adult 18-40"],
+  "rules": ["Demo only", "No real money for kids", "Parents supervise", "If it sounds too good, its a scam"]
+}
